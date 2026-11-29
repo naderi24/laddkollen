@@ -1,12 +1,12 @@
 {
- "uppdaterad": "2026-11-28T22:09+00:00",
+ "uppdaterad": "2026-11-29T14:13+00:00",
  "kalla": "bensinpriser.nu",
  "drivmedel": "95 (E10)",
  "orter": [
   "Norrköping",
   "Finspång"
  ],
- "snitt": 14.69,
+ "snitt": 14.67,
  "median": 14.74,
  "lagst": {
   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
@@ -14,11 +14,11 @@
   "adress": "Bergslagsvägen 18 / Skärblacka",
   "ort": "Norrköping",
   "pris": 14.49,
-  "datum": "28/11-26",
+  "datum": "29/11-26",
   "lat": 58.5814,
   "lng": 15.9245
  },
- "antal": 8,
+ "antal": 7,
  "stationer": [
   {
    "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
@@ -26,7 +26,7 @@
    "adress": "Bergslagsvägen 18 / Skärblacka",
    "ort": "Norrköping",
    "pris": 14.49,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.5814,
    "lng": 15.9245
   },
@@ -36,7 +36,7 @@
    "adress": "Bergslagsvägen 20, Skärblacka",
    "ort": "Norrköping",
    "pris": 14.49,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.5814,
    "lng": 15.9245
   },
@@ -46,7 +46,7 @@
    "adress": "Östermalmsvägen 25",
    "ort": "Finspång",
    "pris": 14.74,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.710633333333,
    "lng": 15.787633333333
   },
@@ -56,7 +56,7 @@
    "adress": "Koppargatan 11",
    "ort": "Norrköping",
    "pris": 14.74,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.61615,
    "lng": 16.155533333333
   },
@@ -66,7 +66,7 @@
    "adress": "Stockholmsvägen 34",
    "ort": "Norrköping",
    "pris": 14.74,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.5982644,
    "lng": 16.1699515
   },
@@ -76,7 +76,7 @@
    "adress": "Hagagatan 10, Norrköping",
    "ort": "Norrköping",
    "pris": 14.74,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.595655,
    "lng": 16.156304
   },
@@ -86,19 +86,9 @@
    "adress": "Boktryckaregatan 2, Norrköping",
    "ort": "Norrköping",
    "pris": 14.74,
-   "datum": "28/11-26",
+   "datum": "29/11-26",
    "lat": 58.605689,
    "lng": 16.174769
-  },
-  {
-   "id": "/station/ostergotlands-lan/norrkoping/moa-martinsons-gata-6",
-   "kedja": "OKQ8",
-   "adress": "Moa Martinsons Gata 6",
-   "ort": "Norrköping",
-   "pris": 14.84,
-   "datum": "26/11-26",
-   "lat": 58.5811044,
-   "lng": 16.1344103
   },
   {
    "id": "/station/ostergotlands-lan/finspang/hallestad",
@@ -209,6 +199,16 @@
    "datum": "",
    "lat": 58.5884049,
    "lng": 16.2166991
+  },
+  {
+   "id": "/station/ostergotlands-lan/norrkoping/moa-martinsons-gata-6",
+   "kedja": "OKQ8",
+   "adress": "Moa Martinsons Gata 6",
+   "ort": "Norrköping",
+   "pris": null,
+   "datum": "",
+   "lat": 58.5811044,
+   "lng": 16.1344103
   },
   {
    "id": "/station/ostergotlands-lan/norrkoping/spargatan-3",
@@ -585,6 +585,10 @@
   {
    "datum": "2026-11-28",
    "snitt": 14.69
+  },
+  {
+   "datum": "2026-11-29",
+   "snitt": 14.67
   }
  ]
 }
