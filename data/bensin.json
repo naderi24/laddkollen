@@ -1,52 +1,32 @@
 {
- "uppdaterad": "2026-11-29T22:10+00:00",
+ "uppdaterad": "2026-11-30T16:52+00:00",
  "kalla": "bensinpriser.nu",
  "drivmedel": "95 (E10)",
  "orter": [
   "Norrköping",
   "Finspång"
  ],
- "snitt": 14.67,
- "median": 14.74,
+ "snitt": 14.99,
+ "median": 14.99,
  "lagst": {
-  "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
+  "id": "/station/ostergotlands-lan/norrkoping/koppargatan-11",
   "kedja": "St1",
-  "adress": "Bergslagsvägen 18 / Skärblacka",
+  "adress": "Koppargatan 11",
   "ort": "Norrköping",
-  "pris": 14.49,
-  "datum": "29/11-26",
-  "lat": 58.5814,
-  "lng": 15.9245
+  "pris": 14.99,
+  "datum": "30/11-26",
+  "lat": 58.61615,
+  "lng": 16.155533333333
  },
  "antal": 7,
  "stationer": [
-  {
-   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
-   "kedja": "St1",
-   "adress": "Bergslagsvägen 18 / Skärblacka",
-   "ort": "Norrköping",
-   "pris": 14.49,
-   "datum": "29/11-26",
-   "lat": 58.5814,
-   "lng": 15.9245
-  },
-  {
-   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-20-skarblacka",
-   "kedja": "St1",
-   "adress": "Bergslagsvägen 20, Skärblacka",
-   "ort": "Norrköping",
-   "pris": 14.49,
-   "datum": "29/11-26",
-   "lat": 58.5814,
-   "lng": 15.9245
-  },
   {
    "id": "/station/ostergotlands-lan/finspang/ostermalmsvagen-25",
    "kedja": "St1",
    "adress": "Östermalmsvägen 25",
    "ort": "Finspång",
-   "pris": 14.74,
-   "datum": "29/11-26",
+   "pris": 14.99,
+   "datum": "30/11-26",
    "lat": 58.710633333333,
    "lng": 15.787633333333
   },
@@ -55,28 +35,48 @@
    "kedja": "St1",
    "adress": "Koppargatan 11",
    "ort": "Norrköping",
-   "pris": 14.74,
-   "datum": "29/11-26",
+   "pris": 14.99,
+   "datum": "30/11-26",
    "lat": 58.61615,
    "lng": 16.155533333333
+  },
+  {
+   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
+   "kedja": "St1",
+   "adress": "Bergslagsvägen 18 / Skärblacka",
+   "ort": "Norrköping",
+   "pris": 14.99,
+   "datum": "30/11-26",
+   "lat": 58.5814,
+   "lng": 15.9245
   },
   {
    "id": "/station/ostergotlands-lan/norrkoping/stockholmsvagen-34",
    "kedja": "St1",
    "adress": "Stockholmsvägen 34",
    "ort": "Norrköping",
-   "pris": 14.74,
-   "datum": "29/11-26",
+   "pris": 14.99,
+   "datum": "30/11-26",
    "lat": 58.5982644,
    "lng": 16.1699515
+  },
+  {
+   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-20-skarblacka",
+   "kedja": "St1",
+   "adress": "Bergslagsvägen 20, Skärblacka",
+   "ort": "Norrköping",
+   "pris": 14.99,
+   "datum": "30/11-26",
+   "lat": 58.5814,
+   "lng": 15.9245
   },
   {
    "id": "/station/ostergotlands-lan/norrkoping/hagagatan-10-norrkoping",
    "kedja": "St1",
    "adress": "Hagagatan 10, Norrköping",
    "ort": "Norrköping",
-   "pris": 14.74,
-   "datum": "29/11-26",
+   "pris": 14.99,
+   "datum": "30/11-26",
    "lat": 58.595655,
    "lng": 16.156304
   },
@@ -85,8 +85,8 @@
    "kedja": "St1",
    "adress": "Boktryckaregatan 2, Norrköping",
    "ort": "Norrköping",
-   "pris": 14.74,
-   "datum": "29/11-26",
+   "pris": 14.99,
+   "datum": "30/11-26",
    "lat": 58.605689,
    "lng": 16.174769
   },
@@ -589,6 +589,10 @@
   {
    "datum": "2026-11-29",
    "snitt": 14.67
+  },
+  {
+   "datum": "2026-11-30",
+   "snitt": 14.99
   }
  ]
 }
