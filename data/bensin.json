@@ -1,45 +1,25 @@
 {
- "uppdaterad": "2026-12-08T04:24+00:00",
+ "uppdaterad": "2026-12-08T16:40+00:00",
  "kalla": "bensinpriser.nu",
  "drivmedel": "95 (E10)",
  "orter": [
   "Norrköping",
   "Finspång"
  ],
- "snitt": 18.03,
+ "snitt": 18.09,
  "median": 18.09,
  "lagst": {
-  "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
+  "id": "/station/ostergotlands-lan/norrkoping/koppargatan-11",
   "kedja": "St1",
-  "adress": "Bergslagsvägen 18 / Skärblacka",
+  "adress": "Koppargatan 11",
   "ort": "Norrköping",
-  "pris": 17.89,
+  "pris": 18.09,
   "datum": "8/12-26",
-  "lat": 58.5814,
-  "lng": 15.9245
+  "lat": 58.61615,
+  "lng": 16.155533333333
  },
  "antal": 7,
  "stationer": [
-  {
-   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
-   "kedja": "St1",
-   "adress": "Bergslagsvägen 18 / Skärblacka",
-   "ort": "Norrköping",
-   "pris": 17.89,
-   "datum": "8/12-26",
-   "lat": 58.5814,
-   "lng": 15.9245
-  },
-  {
-   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-20-skarblacka",
-   "kedja": "St1",
-   "adress": "Bergslagsvägen 20, Skärblacka",
-   "ort": "Norrköping",
-   "pris": 17.89,
-   "datum": "8/12-26",
-   "lat": 58.5814,
-   "lng": 15.9245
-  },
   {
    "id": "/station/ostergotlands-lan/finspang/ostermalmsvagen-25",
    "kedja": "St1",
@@ -61,6 +41,16 @@
    "lng": 16.155533333333
   },
   {
+   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-18-skarblacka",
+   "kedja": "St1",
+   "adress": "Bergslagsvägen 18 / Skärblacka",
+   "ort": "Norrköping",
+   "pris": 18.09,
+   "datum": "8/12-26",
+   "lat": 58.5814,
+   "lng": 15.9245
+  },
+  {
    "id": "/station/ostergotlands-lan/norrkoping/stockholmsvagen-34",
    "kedja": "St1",
    "adress": "Stockholmsvägen 34",
@@ -69,6 +59,16 @@
    "datum": "8/12-26",
    "lat": 58.5982644,
    "lng": 16.1699515
+  },
+  {
+   "id": "/station/ostergotlands-lan/norrkoping/bergslagsvagen-20-skarblacka",
+   "kedja": "St1",
+   "adress": "Bergslagsvägen 20, Skärblacka",
+   "ort": "Norrköping",
+   "pris": 18.09,
+   "datum": "8/12-26",
+   "lat": 58.5814,
+   "lng": 15.9245
   },
   {
    "id": "/station/ostergotlands-lan/norrkoping/hagagatan-10-norrkoping",
@@ -624,7 +624,7 @@
   },
   {
    "datum": "2026-12-08",
-   "snitt": 18.03
+   "snitt": 18.09
   }
  ]
 }
