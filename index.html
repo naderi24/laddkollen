@@ -71,15 +71,19 @@ h1,h2,p{margin:0}
 .round svg{width:21px;height:21px}
 
 /* hero */
-.hero{position:relative;overflow:hidden;min-height:calc(560px + env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 100px) 24px 0;
+.hero{position:relative;overflow:hidden;min-height:calc(588px + env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 100px) 24px 0;
   background:linear-gradient(180deg,var(--hero-1) 0%,var(--hero-2) 78%,var(--bg) 100%);transition:background 1s var(--ease)}
 .aura{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .aura i{position:absolute;border-radius:50%;background:var(--c);-webkit-mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 45%,transparent);mask-image:radial-gradient(closest-side,#000,rgba(0,0,0,.45) 45%,transparent);transition:background-color 1.2s var(--ease)}
 .aura .a1{width:110vmax;height:80vmax;left:-50vmax;top:-46vmax;opacity:.2;animation:d1 22s ease-in-out infinite alternate}
 .aura .a2{width:70vmax;height:70vmax;right:-40vmax;top:20%;opacity:.1;animation:d2 28s ease-in-out infinite alternate}
 .aura::after{content:"";position:absolute;inset:0;opacity:.55;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.hero .eyebrow{position:relative;z-index:2;color:var(--ink-2)}
-.big{position:relative;z-index:2;display:flex;align-items:center;gap:16px;margin-top:14px;font:620 92px/.9 var(--display);letter-spacing:-.06em}
+.nights{position:relative;z-index:2;display:inline-flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line-2);background:rgba(16,18,19,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.nights button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 17px;border-radius:999px;font-size:15px;font-weight:500;color:var(--ink-2)}
+.nights button i{width:8px;height:8px;border-radius:50%;flex:none}
+.nights button[aria-pressed=true]{background:rgba(255,255,255,.15);color:var(--ink)}
+.nights.wide{display:grid;grid-template-columns:1fr 1fr}
+.big{position:relative;z-index:2;display:flex;align-items:center;gap:16px;margin-top:20px;font:620 92px/.9 var(--display);letter-spacing:-.06em}
 .big .w{display:inline-flex}
 .big .ch{display:inline-block}
 .enter .big .ch{animation:chIn .9s var(--spring) both;animation-delay:calc(var(--i) * 50ms + 80ms)}
@@ -113,7 +117,13 @@ h1,h2,p{margin:0}
 .hint::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%);transform:translateX(-120%);animation:sheen 6s ease-in-out 1.6s infinite}
 
 /* cards */
+.hint.solo{border-top:0}
+.hint.calm{padding-top:11px;font-size:13.5px;color:var(--muted)}
+.hint.calm svg{color:var(--muted)}
+.hint.calm::after{display:none}
 .stack{display:flex;flex-direction:column;gap:10px;padding:10px 16px 0}
+.stack.inner{padding:0}
+[hidden]{display:none!important}
 .card{display:block;width:100%;background:var(--card-solid);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:156px;padding:16px}
@@ -151,6 +161,7 @@ h1,h2,p{margin:0}
 .bars{position:relative;display:flex;align-items:flex-end;gap:4px;height:124px}
 .bars i{flex:1;border-radius:6px 6px 2px 2px;background:rgba(255,255,255,.08);transform-origin:bottom;min-height:3px}
 .bars i.pick{background:var(--el);box-shadow:0 0 16px -6px var(--el)}
+.bars i.est{opacity:.45}
 .bars i.now{outline:1.5px solid var(--ink);outline-offset:2px}
 .enter .bars i{animation:grow .8s var(--spring) var(--d,0ms) both}
 .bars .lim{position:absolute;left:0;right:0;border-top:1.5px dashed var(--fuel)}
@@ -230,7 +241,10 @@ details.set[open] summary::after{transform:rotate(45deg)}
 .fields{padding:0 16px 16px;display:flex;flex-direction:column}
 .fgrp{font:500 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:16px 0 6px}
 .field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-.fgrp+.field{border-top:0}
+.fgrp+.field,#fastBox .field{border-top:0}
+#fastBox{margin-bottom:14px}
+.field.stackf{display:block}
+.field .fl{display:block;font-size:15px;margin-bottom:8px}
 .field label{font-size:15px;line-height:1.25}
 .field label small{display:block;font-size:12.5px;color:var(--muted)}
 .field .in{display:flex;align-items:center;gap:8px;flex:none}
@@ -264,7 +278,7 @@ details.set[open] summary::after{transform:rotate(45deg)}
   <main class="view enter" id="v-hem">
     <section class="hero">
       <div class="aura" aria-hidden="true"><i class="a1"></i><i class="a2"></i></div>
-      <span class="eyebrow anim" id="eyebrow">I natt</span>
+      <div class="nights anim" role="group" aria-label="Välj natt"></div>
       <h1 class="big" id="verdict"><span class="dot"></span></h1>
       <p class="why anim d2" id="why">&nbsp;</p>
       <svg class="art" viewBox="0 0 390 300" aria-hidden="true">
@@ -320,33 +334,47 @@ details.set[open] summary::after{transform:rotate(45deg)}
 
   <!-- MER INFO -->
   <main class="view" id="v-info" hidden>
-    <header class="ph anim"><span class="eyebrow">Laddkollen</span><h1>Mer info</h1><p>Allt bakom kvällens svar.</p></header>
+    <header class="ph anim"><span class="eyebrow">Laddkollen</span><h1>Mer info</h1><p>Allt bakom svaret.</p></header>
     <div class="stack">
-      <div class="duo anim d1" id="perMil"></div>
+      <div class="nights wide anim d1" role="group" aria-label="Välj natt"></div>
+      <div class="stack inner" id="infoNight">
+        <div class="duo anim d1" id="perMil"></div>
 
-      <section class="card pad anim d2">
-        <div class="sh"><h2>Elpriset i natt</h2><span class="eyebrow" id="nightSmall"></span></div>
-        <div class="bars" id="nightBars"></div>
-        <div class="axis" id="nightAxis"></div>
-        <div class="legend"><span><i style="background:var(--el)"></i>Laddar troligen</span><span><i style="background:var(--fuel)"></i>Bensin billigare</span></div>
-        <div class="rows" id="nightRows"></div>
+        <section class="card pad anim d2">
+          <div class="sh"><h2 id="nightTitle">Elpriset i natt</h2><span class="eyebrow" id="nightSmall"></span></div>
+          <div id="nightChart">
+            <div class="bars" id="nightBars"></div>
+            <div class="axis" id="nightAxis"></div>
+            <div class="legend"><span><i style="background:var(--el)"></i>Laddar troligen</span><span id="legEst" hidden><i style="background:var(--faint)"></i>Uppskattat</span></div>
+          </div>
+          <div class="rows" id="nightRows"></div>
+        </section>
+
+        <div class="sh anim d3" style="margin:10px 4px 0"><h2>En full laddning</h2><span class="eyebrow">tomt → fullt</span></div>
+        <div class="duo anim d3" id="fullTiles"></div>
+      </div>
+
+      <section class="card pad anim d4">
+        <div class="sh"><h2>Ditt elpris</h2><span class="eyebrow">per kWh</span></div>
+        <div class="seg" id="elTyp"><button data-t="timpris" aria-pressed="true">Timpris</button><button data-t="fast" aria-pressed="false">Fast pris</button></div>
+        <div id="fastBox" hidden>
+          <div class="field"><label for="i-fastPris">Fast pris<small>Inkl. moms, från elavtalet</small></label>
+            <span class="in"><input id="i-fastPris" data-k="fastPris" inputmode="decimal" placeholder="1,25"><span class="u">kr/kWh</span></span></div>
+          <div class="field stackf"><span class="fl">Nätavgift och energiskatt</span>
+            <div class="seg" id="fastAllt" style="margin:0"><button data-a="0" aria-pressed="true">Lägg till</button><button data-a="1" aria-pressed="false">Ingår redan</button></div></div>
+          <p class="fine" id="fastEmpty" style="padding:4px 0 10px">Skriv in ditt pris. Tills dess räknar appen med timpris.</p>
+        </div>
+        <div class="rows first" id="breakdown"></div>
       </section>
-
-      <div class="sh anim d3" style="margin:10px 4px 0"><h2>En full laddning</h2><span class="eyebrow">tomt → fullt</span></div>
-      <div class="duo anim d3" id="fullTiles"></div>
 
       <section class="card pad anim d4">
         <div class="sh"><h2>Elpris dag för dag</h2><span class="eyebrow">snitt · kr/kWh</span></div>
+        <p class="fine" id="daysNote" style="padding:0 0 12px" hidden>Timpriset, som jämförelse med ditt fasta pris.</p>
         <div class="days" id="days"></div>
         <div class="dtitle" id="dayTitle"></div>
         <div class="bars" id="dayBars"></div>
         <div class="axis" id="dayAxis"></div>
         <div class="rows" id="dayRows" style="margin-top:10px"></div>
-      </section>
-
-      <section class="card pad anim d5">
-        <div class="sh"><h2>Så räknas elpriset</h2><span class="eyebrow">just nu · kWh</span></div>
-        <div class="rows first" id="breakdown"></div>
       </section>
 
       <details class="card set anim d5">
@@ -366,6 +394,6 @@ details.set[open] summary::after{transform:rotate(45deg)}
 </div></nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

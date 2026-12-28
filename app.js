@@ -15,6 +15,9 @@ const DEF = {
   slut: 7,
   milPerDag: 3,
   bensinManuell: "",
+  elTyp: "timpris",   // "timpris" eller "fast"
+  fastPris: "",       // kr/kWh inkl. moms
+  fastAllt: false,    // true = nätavgift och energiskatt ingår redan i det fasta priset
 };
 const KEY = "laddkollen-v2";
 let S = load();
@@ -30,6 +33,8 @@ const pad = (n) => String(n).padStart(2, "0");
 const kr = (n, d = 2) => n.toLocaleString("sv-SE", { minimumFractionDigits: d, maximumFractionDigits: d });
 const H = 3600e3;
 const total = (spot) => spot * 1.25 + S.paslag + S.nat + S.skatt;
+const isFixed = () => S.elTyp === "fast" && S.fastPris > 0;
+const fixedTotal = () => S.fastPris + (S.fastAllt ? 0 : S.nat + S.skatt);
 const factor = () => 1 + S.forlust / 100;
 const row = (k, v, cls = "") => `<div class="row ${cls}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 const dayKey = (d) => `${d.getFullYear()}/${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -41,6 +46,7 @@ const priceCache = {};
 async function dayPrices(d) {
   const k = dayKey(d);
   if (k in priceCache) return priceCache[k];
+  if (d > addDays(startOfDay(new Date()), 1)) return null; // aldrig publicerat så långt fram
   try {
     const r = await fetch(`https://www.elprisetjustnu.se/api/v1/prices/${k}_SE3.json`);
     if (!r.ok) throw 0;
@@ -69,7 +75,7 @@ function hourly(slots) {
     if (!map.has(+h)) map.set(+h, { t: h, list: [] });
     map.get(+h).list.push(s);
   }
-  return [...map.values()].map((h) => ({ ...h, pris: h.list.reduce((a, s) => a + total(s.spot), 0) / h.list.length }));
+  return [...map.values()].map((h) => ({ ...h, est: h.list.some((s) => s.est), pris: h.list.reduce((a, s) => a + total(s.spot), 0) / h.list.length }));
 }
 function nightWindow(now) {
   const dur = (((S.slut - S.start) % 24) + 24) % 24 || 24;
@@ -87,7 +93,7 @@ async function nightSlots(win) {
       const prev = await dayPrices(addDays(d, -1));
       if (!prev) continue;
       prelim = true;
-      p = prev.map((s) => ({ t: new Date(+s.t + 24 * H), e: new Date(+s.e + 24 * H), spot: s.spot }));
+      p = prev.map((s) => ({ t: new Date(+s.t + 24 * H), e: new Date(+s.e + 24 * H), spot: s.spot, est: true }));
     }
     for (const s of p) if (s.t >= win.from && s.t < win.to) slots.push(s);
   }
@@ -95,23 +101,53 @@ async function nightSlots(win) {
 }
 
 // ---------- Beräkning ----------
-let R = null;
-async function compute() {
+let R = null;            // natten som visas
+let NIGHTS = [null, null]; // [i natt, nästa natt]
+let nightIdx = 0;
+async function compute(idx) {
   const now = new Date();
-  const win = nightWindow(now);
-  const { slots, prelim } = await nightSlots(win);
-  if (!slots.length) return null;
+  const w0 = nightWindow(now);
+  const win = { from: addDays(w0.from, idx), to: addDays(w0.to, idx) };
   const f = fuelPrice();
   const wallKWh = S.batteri * factor();
+  const bMil = S.bensinPerMil * f.pris;
+  const limit = bMil / (S.elPerMil * factor());
+  const done = (o) => {
+    const elMil = S.elPerMil * factor() * o.elKWh;
+    return { win, f, wallKWh, bMil, limit, elMil, ladda: elMil <= bMil, ...o };
+  };
+  if (isFixed()) return done({ fixed: true, prelim: false, hrs: [], pickedH: [], picked: new Set(), elKWh: fixedTotal() });
+
+  // Nästa natt går att bedöma först när dygnet den börjar på har fått sina priser
+  if (idx > 0 && !(await dayPrices(startOfDay(win.from)))) return null;
+  const { slots, prelim } = await nightSlots(win);
+  if (!slots.length) return null;
   const hrs = hourly(slots);
   const nh = Math.min(hrs.length, Math.ceil(wallKWh / S.effekt));
   const pickedH = [...hrs].sort((a, b) => a.pris - b.pris).slice(0, nh);
-  const picked = new Set(pickedH.map((h) => +h.t));
-  const elKWh = pickedH.reduce((a, h) => a + h.pris, 0) / pickedH.length;
-  const elMil = S.elPerMil * factor() * elKWh;
-  const bMil = S.bensinPerMil * f.pris;
-  return { now, win, prelim, f, wallKWh, hrs, picked, pickedH, elKWh, elMil, bMil,
-    limit: bMil / (S.elPerMil * factor()), ladda: elMil <= bMil };
+  return done({ fixed: false, prelim, hrs, pickedH, picked: new Set(pickedH.map((h) => +h.t)),
+    elKWh: pickedH.reduce((a, h) => a + h.pris, 0) / pickedH.length });
+}
+// Efter midnatt pågår "i natt" redan, och nästa natt börjar samma kväll
+function nightWords() {
+  const now = new Date();
+  const ongoing = +startOfDay(nightWindow(now).from) < +startOfDay(now);
+  const tab = ["I natt", ongoing ? "I kväll" : "Imorgon"];
+  const text = ["i natt", ongoing ? "i kväll" : "imorgon natt"];
+  const pubDay = ongoing || nightIdx === 0 ? "idag" : "imorgon";
+  const late = pubDay === "idag" && now.getHours() >= 13;
+  return { tab, text: text[nightIdx], pub: late ? "snart" : `${pubDay} runt kl. 13` };
+}
+function renderNightTabs() {
+  const w = nightWords();
+  document.querySelectorAll(".nights").forEach((el) => {
+    el.innerHTML = w.tab.map((t, i) => {
+      const n = NIGHTS[i];
+      const c = n ? (n.ladda ? "var(--el)" : "var(--fuel)") : "var(--faint)";
+      const say = n ? (n.ladda ? "ladda" : "tanka") : "inget svar än";
+      return `<button data-n="${i}" aria-pressed="${i === nightIdx}" aria-label="${t}: ${say}"><i style="background:${c}"></i>${t}</button>`;
+    }).join("");
+  });
 }
 
 // ---------- Bensinstationer ----------
@@ -205,35 +241,42 @@ function hourRanges(pickedH) {
   return out.map((r) => `${pad(r.t.getHours())}–${r.e.getHours() === 0 ? "24" : pad(r.e.getHours())}`);
 }
 function renderHem() {
-  $("eyebrow").textContent = `I natt · ${pad(S.start)}–${pad(S.slut)}`;
-  if (!R) {
-    $("verdict").innerHTML = `<span class="dot"></span><span class="w">—</span>`;
-    $("why").textContent = "Elpriset kunde inte hämtas just nu.";
-    $("dock").innerHTML = "";
-    return;
-  }
-  document.documentElement.dataset.c = R.ladda ? "el" : "fuel";
-  const word = R.ladda ? "Ladda" : "Tanka";
-  $("verdict").innerHTML = `<span class="dot"></span><span class="w">` + [...word].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join("") + `</span>`;
-  const diffMil = Math.abs(R.bMil - R.elMil);
-  const pct = Math.round((diffMil / Math.max(R.bMil, R.elMil)) * 100);
-  $("why").textContent = pct < 5 ? "Ungefär lika dyrt i natt." : R.ladda ? `El är ${pct} % billigare än bensin i natt.` : `Bensin är ${pct} % billigare än el i natt.`;
-
-  const r = hourRanges(R.pickedH);
-  const stat = (k, color, v, unit, win) => `<div class="stat${win ? " win" : ""}"><span class="eyebrow k">${color ? `<i style="background:${color}"></i>` : ""}${k}</span><span class="v num" data-to="${v}">${v}<small>${unit}</small></span></div>`;
-  const daily = diffMil * S.milPerDag;
-  const bolt = `<svg class="ic" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>`;
-  $("dock").innerHTML = `<div class="stats">
-      ${stat("El", "var(--el)", kr(R.elMil), "kr/mil", R.ladda)}
-      ${stat("Bensin", "var(--fuel)", kr(R.bMil), "kr/mil", !R.ladda)}
-      ${stat(R.ladda ? "Laddar" : "Elpris", "", R.ladda ? r[0] : kr(R.elKWh), R.ladda ? "" : "kr", false)}
-    </div>
-    <div class="hint">${bolt}<span>${R.ladda ? `Du sparar <b>${kr(daily, 0)} kr</b> på en vanlig dag` : `El kostar <b>${kr(daily, 0)} kr</b> mer per dag – hoppa över laddningen`}</span></div>`;
-
-  $("tEl").textContent = `${kr(R.elKWh)} kr/kWh i natt`;
+  const w = nightWords();
+  const bigWord = (word) => { $("verdict").innerHTML = `<span class="dot"></span><span class="w">` + [...word].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join("") + `</span>`; };
   const list = priced();
   const f = fuelPrice();
   $("tFuel").textContent = f.kalla === "eget" ? `${kr(f.pris)} kr/l (eget)` : `${kr(list.length ? list[0].pris : f.pris)} kr/l`;
+  const bolt = `<svg class="ic" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>`;
+  const clock = `<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`;
+  if (!R) {
+    const wait = nightIdx > 0 && NIGHTS[0];
+    bigWord(wait ? "Snart" : "—");
+    $("why").textContent = wait ? "Elpriset är inte släppt än." : "Elpriset kunde inte hämtas just nu.";
+    $("dock").innerHTML = `<div class="hint solo">${clock}<span>${wait ? `Svaret kommer <b>${new Date().getHours() >= 13 ? "snart" : "idag runt kl. 13"}</b>` : "Försök igen om en stund"}</span></div>`;
+    $("tEl").textContent = "–";
+    return;
+  }
+  document.documentElement.dataset.c = R.ladda ? "el" : "fuel";
+  bigWord(R.ladda ? "Ladda" : "Tanka");
+  const diffMil = Math.abs(R.bMil - R.elMil);
+  const pct = Math.round((diffMil / Math.max(R.bMil, R.elMil)) * 100);
+  const cheap = R.ladda ? "El" : "Bensin", dear = R.ladda ? "bensin" : "el";
+  $("why").textContent = R.prelim
+    ? (pct < 10 ? `Det ser jämnt ut ${w.text}. Vänta på säkert svar.` : `${cheap} blir troligen billigare än ${dear} ${w.text}.`)
+    : pct < 5 ? `Ungefär lika dyrt ${w.text}.` : `${cheap} är ${pct} % billigare än ${dear} ${w.text}.`;
+
+  const r = hourRanges(R.pickedH);
+  const stat = (k, color, v, unit, win) => `<div class="stat${win ? " win" : ""}"><span class="eyebrow k">${color ? `<i style="background:${color}"></i>` : ""}${k}</span><span class="v num">${v}<small>${unit}</small></span></div>`;
+  const daily = diffMil * S.milPerDag;
+  const showHours = R.ladda && !R.fixed && !R.prelim;
+  $("dock").innerHTML = `<div class="stats">
+      ${stat("El", "var(--el)", kr(R.elMil), "kr/mil", R.ladda)}
+      ${stat("Bensin", "var(--fuel)", kr(R.bMil), "kr/mil", !R.ladda)}
+      ${showHours ? stat("Laddar", "", r[0], "", false) : stat(R.fixed ? "Fast pris" : "Elpris", "", kr(R.elKWh), "kr", false)}
+    </div>
+    <div class="hint">${bolt}<span>${R.ladda ? `Du sparar <b>${kr(daily, 0)} kr</b> på en vanlig dag` : `El kostar <b>${kr(daily, 0)} kr</b> mer per dag – hoppa över laddningen`}</span></div>
+    ${R.prelim ? `<div class="hint calm">${clock}<span>Preliminärt. Säkert svar ${w.pub}</span></div>` : ""}`;
+  $("tEl").textContent = `${kr(R.elKWh)} kr/kWh${R.fixed ? " fast" : ""}`;
 }
 
 // ---------- Mer info ----------
@@ -244,7 +287,7 @@ function bars(el, axisEl, hours, { picked, limit } = {}) {
   const max = Math.max(pmax, showLim ? limit : 0) * 1.12;
   const now = Date.now();
   el.innerHTML = hours.map((h, i) => {
-    const cls = [picked && picked.has(+h.t) ? "pick" : "", now >= +h.t && now < +h.t + H ? "now" : ""].join(" ");
+    const cls = [picked && picked.has(+h.t) ? "pick" : "", h.est ? "est" : "", now >= +h.t && now < +h.t + H ? "now" : ""].join(" ");
     return `<i class="${cls}" style="height:${Math.max(2, (h.pris / max) * 100)}%;--d:${i * 30}ms" title="${pad(h.t.getHours())}:00 · ${kr(h.pris)} kr/kWh"></i>`;
   }).join("") + (showLim ? `<div class="lim" style="bottom:${(limit / max) * 100}%"><span>Bensin billigare</span></div>` : "");
   const every = hours.length > 12 ? 3 : 1;
@@ -252,25 +295,31 @@ function bars(el, axisEl, hours, { picked, limit } = {}) {
 }
 let dayIdx = 0;
 async function renderInfo() {
+  const w = nightWords();
+  $("infoNight").hidden = !R;
   if (R) {
-    const cell = (k, v, unit, em) => `<div class="cell"><span>${k}</span><b class="num">${v}<small>${unit}</small></b>${em ? `<em>${em}</em>` : ""}</div>`;
+    const cell = (k, v, unit, em) => `<div class="card cell"><span class="eyebrow">${k}</span><b class="v num">${v}<small>${unit}</small></b><em>${em}</em></div>`;
     $("perMil").innerHTML = cell("El per mil", kr(R.elMil), "kr", `${kr(S.elPerMil * factor(), 1)} kWh från väggen`) +
       cell("Bensin per mil", kr(R.bMil), "kr", `${kr(S.bensinPerMil, 2)} l à ${kr(R.f.pris)} kr`);
-    $("nightSmall").textContent = R.prelim ? "Preliminärt – morgondagens priser släpps kl. 13" : `${pad(S.start)}–${pad(S.slut)}, allt inräknat`;
-    bars($("nightBars"), $("nightAxis"), R.hrs, { picked: R.picked, limit: R.limit });
+    $("nightTitle").textContent = `Elpriset ${w.text}`;
+    $("nightSmall").textContent = R.fixed ? "fast pris" : R.prelim ? "preliminärt" : `${pad(S.start)}–${pad(S.slut)}`;
+    $("nightChart").hidden = R.fixed;
+    $("legEst").hidden = !R.prelim;
+    if (!R.fixed) bars($("nightBars"), $("nightAxis"), R.hrs, { picked: R.picked, limit: R.limit });
     const r = hourRanges(R.pickedH);
     $("nightRows").innerHTML =
-      row("Billigaste timmarna", "kl. " + (r.length > 3 ? r.slice(0, 3).join(", ") + " …" : r.join(", ").replace(/, ([^,]*)$/, " och $1"))) +
+      (R.fixed ? "" : row("Billigaste timmarna", "kl. " + (r.length > 3 ? r.slice(0, 3).join(", ") + " …" : r.join(", ").replace(/, ([^,]*)$/, " och $1")))) +
       row("Elpris när bilen laddar", `${kr(R.elKWh)}<small>kr/kWh</small>`) +
-      row("Bensin blir billigare över", `${kr(R.limit)}<small>kr/kWh</small>`);
+      row("Bensin blir billigare över", `${kr(R.limit)}<small>kr/kWh</small>`) +
+      (R.prelim ? `<p class="fine" style="padding:6px 0 0">Priserna efter midnatt släpps ${w.pub}. Tills dess räknar appen med samma pris som natten innan.</p>` : "");
     const mil = S.batteri / S.elPerMil;
-    const c2 = (k, v, unit, em) => `<div class="cell"><span>${k}</span><b class="num">${v}<small>${unit}</small></b><em>${em}</em></div>`;
     $("fullTiles").innerHTML =
-      c2("Kostar med el", kr(R.wallKWh * R.elKWh, 0), "kr", `${kr(R.wallKWh, 1)} kWh`) +
-      c2("Samma på bensin", kr(mil * R.bMil, 0), "kr", `${kr(mil * S.bensinPerMil, 1)} liter`) +
-      c2("Räcker till", kr(mil, 1), "mil", `${kr(S.elPerMil * 10, 0)} kWh/100 km`) +
-      c2("Laddtid", kr(R.wallKWh / S.effekt, 1), "tim", `vid ${kr(S.effekt, 1)} kW`);
+      cell("Med el", kr(R.wallKWh * R.elKWh, 0), "kr", `${kr(R.wallKWh, 1)} kWh`) +
+      cell("Med bensin", kr(mil * R.bMil, 0), "kr", `${kr(mil * S.bensinPerMil, 1)} liter`) +
+      cell("Räcker till", kr(mil, 1), "mil", `${kr(S.elPerMil * 10, 0)} kWh/100 km`) +
+      cell("Laddtid", kr(R.wallKWh / S.effekt, 1), "tim", `vid ${kr(S.effekt, 1)} kW`);
   }
+  $("daysNote").hidden = !isFixed();
   const today = startOfDay(new Date());
   // Dagkort: tre dagar bakåt, idag och imorgon (när priset släppts)
   const offs = [-3, -2, -1, 0, 1];
@@ -300,16 +349,31 @@ async function renderInfo() {
       row("Snitt", `${kr(h.reduce((s, x) => s + x.pris, 0) / h.length)}<small>kr/kWh</small>`);
   } else $("dayRows").innerHTML = "";
   const tp = await dayPrices(today);
-  if (tp) {
+  if (isFixed()) {
+    $("breakdown").innerHTML =
+      row("Ditt fasta pris", `${kr(S.fastPris)}<small>kr</small>`) +
+      (S.fastAllt ? "" : row("E.ON nätavgift", `${kr(S.nat, 3)}<small>kr</small>`) + row("Energiskatt", `${kr(S.skatt)}<small>kr</small>`)) +
+      row("Totalt", `${kr(fixedTotal())}<small>kr/kWh</small>`, "total");
+  } else if (tp) {
     const cur = tp.find((x) => Date.now() >= +x.t && Date.now() < +x.e) || tp[0];
     $("breakdown").innerHTML =
-      row("Spotpris", `${kr(cur.spot)}<small>kr</small>`) +
+      row("Spotpris just nu", `${kr(cur.spot)}<small>kr</small>`) +
       row("Moms på spotpriset", `${kr(cur.spot * 0.25)}<small>kr</small>`) +
       row("Tibber påslag", `${kr(S.paslag, 3)}<small>kr</small>`) +
       row("E.ON nätavgift", `${kr(S.nat, 3)}<small>kr</small>`) +
       row("Energiskatt", `${kr(S.skatt)}<small>kr</small>`) +
       row("Totalt", `${kr(total(cur.spot))}<small>kr/kWh</small>`, "total");
-  }
+  } else $("breakdown").innerHTML = "";
+}
+
+// Timpris eller fast pris
+function renderElTyp() {
+  const fast = S.elTyp === "fast";
+  document.querySelectorAll("#elTyp button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === S.elTyp));
+  document.querySelectorAll("#fastAllt button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.a === "1") === !!S.fastAllt));
+  $("fastBox").hidden = !fast;
+  $("i-fastPris").value = S.fastPris === "" ? "" : String(S.fastPris).replace(".", ",");
+  $("fastEmpty").hidden = !fast || isFixed();
 }
 
 // ---------- Inställningar ----------
@@ -336,13 +400,19 @@ function renderFields() {
     : `<div class="field"><label for="i-${k}">${label}${hint ? `<small>${hint}</small>` : ""}</label>
        <span class="in"><input id="i-${k}" data-k="${k}" inputmode="decimal" value="${S[k] === "" ? "" : String(S[k]).replace(".", ",")}" placeholder="${k === "bensinManuell" && fuel ? kr(fuel.snitt) : ""}"><span class="u">${unit}</span></span></div>`
   ).join("") + `<button class="ghost" id="reset">Återställ standardvärden</button>`;
-  $("reset").addEventListener("click", () => { S = Object.assign({}, DEF); save(); renderFields(); refresh(); });
+  $("reset").addEventListener("click", () => { S = Object.assign({}, DEF); save(); renderFields(); renderElTyp(); refresh(); });
 }
 document.addEventListener("change", (e) => {
   const k = e.target.dataset && e.target.dataset.k;
   if (!k) return;
   const raw = e.target.value.trim().replace(",", ".");
   if (k === "bensinManuell") S[k] = raw === "" ? "" : parseFloat(raw) || "";
+  else if (k === "fastPris") {
+    let v = parseFloat(raw);
+    if (v > 15) v = Math.round(v * 100) / 10000; // skrivet i öre, t.ex. 125 → 1,25 kr
+    S[k] = v > 0 ? v : "";
+    renderElTyp();
+  }
   else { const v = parseFloat(raw); if (isFinite(v) && v >= 0) S[k] = v; else e.target.value = String(S[k]).replace(".", ","); }
   if (k === "start" || k === "slut") S[k] = Math.round(Math.min(23, S[k]));
   save(); refresh();
@@ -367,6 +437,19 @@ function go(view) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]");
   if (b) go(b.dataset.go);
+  const n = e.target.closest(".nights button");
+  if (n && +n.dataset.n !== nightIdx) {
+    nightIdx = +n.dataset.n;
+    R = NIGHTS[nightIdx];
+    renderNightTabs(); renderHem(); renderInfo();
+  }
+  const ty = e.target.closest("#elTyp button");
+  if (ty) {
+    S.elTyp = ty.dataset.t; save(); renderElTyp(); refresh();
+    if (S.elTyp === "fast" && !(S.fastPris > 0)) $("i-fastPris").focus();
+  }
+  const fa = e.target.closest("#fastAllt button");
+  if (fa) { S.fastAllt = fa.dataset.a === "1"; save(); renderElTyp(); refresh(); }
   const o = e.target.closest("#ortSeg button");
   if (o) {
     ortFilter = o.dataset.o;
@@ -389,7 +472,9 @@ document.addEventListener("click", (e) => {
 });
 
 async function refresh() {
-  R = await compute();
+  NIGHTS = [await compute(0), await compute(1)];
+  R = NIGHTS[nightIdx];
+  renderNightTabs();
   renderHem();
   renderMini();
   renderFuelList();
@@ -399,8 +484,10 @@ async function refresh() {
 (async function init() {
   await loadFuel();
   renderFields();
+  renderElTyp();
   await refresh();
 })();
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input[data-k]")) e.target.blur(); });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   for (const k in priceCache) if (!priceCache[k]) delete priceCache[k];
